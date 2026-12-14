@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roll Call – Student Attendance Management System</title>
+  <meta name="description" content="Add students, mark attendance, and generate daily summaries. Data is saved in your browser.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </span>
+        <div>
+          <h1>Roll Call</h1>
+          <p id="todayLabel" class="muted"></p>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-ghost" data-act="summary">Generate summary</button>
+        <button type="button" class="btn btn-primary" data-act="add">Add student</button>
+      </div>
+    </header>
+
+    <section class="stats" aria-label="Attendance totals">
+      <article class="stat">
+        <p class="stat-label">Total students</p>
+        <p class="stat-value" id="statTotal">0</p>
+      </article>
+      <article class="stat stat-present">
+        <p class="stat-label">Present</p>
+        <p class="stat-value" id="statPresent">0</p>
+      </article>
+      <article class="stat stat-absent">
+        <p class="stat-label">Absent</p>
+        <p class="stat-value" id="statAbsent">0</p>
+      </article>
+      <article class="stat stat-unmarked">
+        <p class="stat-label">Not marked yet</p>
+        <p class="stat-value" id="statUnmarked">0</p>
+      </article>
+    </section>
+
+    <div class="layout">
+
+      <section class="panel" aria-labelledby="rosterTitle">
+        <div class="panel-head">
+          <h2 id="rosterTitle">Students</h2>
+          <div class="bulk">
+            <button type="button" class="btn btn-small btn-ghost" data-act="markAll">Mark all present</button>
+            <button type="button" class="btn btn-small btn-ghost" data-act="clearMarks">Clear marks</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <label class="search">
+            <span class="sr-only">Search students by name</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="search" id="searchInput" placeholder="Search by name" autocomplete="off">
+          </label>
+          <label class="select">
+            <span class="sr-only">Filter by status</span>
+            <select id="statusFilter">
+              <option value="all">All statuses</option>
+              <option value="present">Present</option>
+              <option value="absent">Absent</option>
+              <option value="unmarked">Not marked</option>
+            </select>
+          </label>
+        </div>
+
+        <ul class="roster" id="studentList"></ul>
+        <div class="empty" id="emptyState" hidden></div>
+      </section>
+
+      <aside class="panel summary" aria-labelledby="sumTitle">
+        <h2 id="sumTitle">Today’s summary</h2>
+        <p class="rate"><span id="rateValue">0%</span> <span class="muted">attendance rate</span></p>
+        <div class="bar" role="img" id="rateBar" aria-label="Attendance breakdown">
+          <span class="seg-present" id="barPresent"></span>
+          <span class="seg-absent" id="barAbsent"></span>
+          <span class="seg-unmarked" id="barUnmarked"></span>
+        </div>
+        <ul class="legend">
+          <li><i class="dot dot-present"></i>Present <b id="legPresent">0</b></li>
+          <li><i class="dot dot-absent"></i>Absent <b id="legAbsent">0</b></li>
+          <li><i class="dot dot-unmarked"></i>Not marked <b id="legUnmarked">0</b></li>
+        </ul>
+        <h3>Absent today</h3>
+        <ul class="chips" id="absentList"></ul>
+        <button type="button" class="btn btn-primary btn-block" data-act="summary">Generate summary</button>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- Add / edit student -->
+  <dialog id="studentDialog" aria-labelledby="studentDialogTitle">
+    <form id="studentForm" novalidate>
+      <h2 id="studentDialogTitle">Add student</h2>
+      <label class="field">
+        <span>Full name</span>
+        <input type="text" id="nameInput" maxlength="60" required autocomplete="off">
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Roll number</span>
+          <input type="text" id="rollInput" maxlength="12" required autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Class</span>
+          <input type="text" id="classInput" maxlength="20" placeholder="e.g. 8A" autocomplete="off">
+        </label>
+      </div>
+      <p class="form-error" id="formError" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-act="closeStudent">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="saveBtn">Add student</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Summary -->
+  <dialog id="summaryDialog" aria-labelledby="summaryDialogTitle">
+    <div class="summary-dialog">
+      <h2 id="summaryDialogTitle">Attendance summary</h2>
+      <pre id="summaryText"></pre>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" data-act="closeSummary">Close</button>
+        <button type="button" class="btn btn-ghost" data-act="copy">Copy</button>
+        <button type="button" class="btn btn-primary" data-act="download">Download .txt</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
